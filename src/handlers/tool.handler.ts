@@ -787,6 +787,9 @@ export class AutotaskToolHandler {
       ['autotask_create_contact', async (a) => {
         const id = await s.createContact(a); return { result: id, message: `Successfully created contact with ID: ${id}` };
       }],
+      ['autotask_update_contact', async (a) => {
+        await s.updateContact(a.id, a); return { result: undefined, message: `Successfully updated contact ID: ${a.id}` };
+      }],
 
       // Tickets
       ['autotask_search_tickets', async (a) => {
@@ -987,6 +990,26 @@ export class AutotaskToolHandler {
       // Contracts
       ['autotask_search_contracts', async (a) => {
         const r = await s.searchContracts(a); return { result: r, message: `Found ${r.length} contracts` };
+      }],
+      ['autotask_create_contract', async (a) => {
+        const id = await s.createContract(a); return { result: id, message: `Successfully created contract with ID: ${id}` };
+      }],
+      ['autotask_update_contract', async (a) => {
+        const { id, ...rest } = a;
+        await s.updateContract(id, rest); return { result: undefined, message: `Successfully updated contract ID: ${id}` };
+      }],
+      ['autotask_create_contract_service', async (a) => {
+        const id = await s.createContractService(a); return { result: id, message: `Successfully created contract service with ID: ${id}` };
+      }],
+      ['autotask_update_contract_service', async (a) => {
+        const { id, ...rest } = a;
+        await s.updateContractService(id, rest); return { result: undefined, message: `Successfully updated contract service ID: ${id}` };
+      }],
+
+      // Raw REST passthrough (escape hatch)
+      ['autotask_raw_request', async (a) => {
+        const r = await s.rawRequest(a.method, a.path, a.body, a.queryParams);
+        return { result: r, message: `Autotask ${a.method} ${a.path} completed` };
       }],
 
       // Invoices

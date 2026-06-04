@@ -93,7 +93,7 @@ export const TOOL_DEFINITIONS: McpTool[] = [
   },
   {
     name: 'autotask_update_company',
-    description: 'Update an existing company in Autotask',
+    description: 'Update an existing company in Autotask. Field names match the Autotask REST API exactly (camelCase, capital ID suffixes where applicable). Note: Autotask uses invoiceTemplateID for payment terms (e.g. 103=Due on Receipt, 104=NET 30) — there is NO `paymentTerm` field on the Companies entity. Billing address fields (billingAddress1/billToCity/billToState/billToZipCode/billToCountryID/billToAttention/billToAddressToUse) are SEPARATE from the regular address fields (address1/city/state/postalCode/countryID) — set both pairs when needed.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,7 +111,11 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         },
         address1: {
           type: 'string',
-          description: 'Company address line 1'
+          description: 'Company address line 1 (the regular address, distinct from billingAddress1 used for invoices)'
+        },
+        address2: {
+          type: 'string',
+          description: 'Company address line 2'
         },
         city: {
           type: 'string',
@@ -125,9 +129,105 @@ export const TOOL_DEFINITIONS: McpTool[] = [
           type: 'string',
           description: 'Company postal/ZIP code'
         },
+        countryID: {
+          type: 'number',
+          description: 'Country ID (e.g. 237 for United States)'
+        },
         isActive: {
           type: 'boolean',
           description: 'Whether the company is active'
+        },
+        webAddress: {
+          type: 'string',
+          description: 'Company website URL (Autotask field name is webAddress, not website)'
+        },
+        // ---- Billing-to fields (used for Invoice Settings; SEPARATE from regular address) ----
+        billingAddress1: {
+          type: 'string',
+          description: 'Billing address line 1 (used for Invoice Settings — separate from address1)'
+        },
+        billingAddress2: {
+          type: 'string',
+          description: 'Billing address line 2'
+        },
+        billToAttention: {
+          type: 'string',
+          description: 'Bill-to attention name'
+        },
+        billToAddressToUse: {
+          type: 'number',
+          description: 'Address-to-use flag (1 = use bill-to fields explicitly)'
+        },
+        billToCity: {
+          type: 'string',
+          description: 'Bill-to city'
+        },
+        billToState: {
+          type: 'string',
+          description: 'Bill-to state/province'
+        },
+        billToZipCode: {
+          type: 'string',
+          description: 'Bill-to ZIP/postal code'
+        },
+        billToCountryID: {
+          type: 'number',
+          description: 'Bill-to country ID'
+        },
+        billToCompanyLocationID: {
+          type: 'number',
+          description: 'Bill-to company location ID'
+        },
+        // ---- Tax / invoice settings ----
+        taxRegionID: {
+          type: 'number',
+          description: 'Tax region ID (capital ID suffix per Autotask convention)'
+        },
+        invoiceTemplateID: {
+          type: 'number',
+          description: 'Invoice template ID applied to this company. Acts as the payment-terms selector (e.g. 103=Due on Receipt, 104=NET 30).'
+        },
+        invoiceMethod: {
+          type: 'number',
+          description: 'Invoice delivery method picklist ID (e.g. 2=Email)'
+        },
+        invoiceEmailMessageID: {
+          type: 'number',
+          description: 'Default email-message template ID used when invoicing this company'
+        },
+        taxID: {
+          type: 'string',
+          description: 'Tax registration / FEIN / VAT identifier string'
+        },
+        isTaxExempt: {
+          type: 'boolean',
+          description: 'Whether the company is tax-exempt. Note: Autotask field name is `isTaxExempt` — not `taxExempt`.'
+        },
+        // ---- Quote / PO templates ----
+        quoteEmailMessageID: {
+          type: 'number',
+          description: 'Default email-message template ID used when sending quotes'
+        },
+        quoteTemplateID: {
+          type: 'number',
+          description: 'Default quote template ID for this company'
+        },
+        purchaseOrderTemplateID: {
+          type: 'number',
+          description: 'Default purchase-order template ID for this company'
+        },
+        // ---- Ownership / classification ----
+        ownerResourceID: {
+          type: 'number',
+          description: 'Resource ID of the account owner'
+        },
+        classification: {
+          type: 'number',
+          description: 'Company classification picklist ID'
+        },
+        companyType: {
+          type: 'number',
+          description: 'Company type picklist ID (e.g. Customer, Prospect, Vendor)'
         }
       },
       required: ['id']
@@ -233,6 +333,76 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         }
       },
       required: ['companyID', 'firstName', 'lastName']
+    }
+  },
+  {
+    name: 'autotask_update_contact',
+    description: 'Update an existing contact in Autotask. Pass only the fields you want to change; all non-id fields are optional. Field names match the Autotask REST API exactly.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: {
+          type: 'number',
+          description: 'Contact ID to update'
+        },
+        firstName: {
+          type: 'string',
+          description: 'Contact first name'
+        },
+        lastName: {
+          type: 'string',
+          description: 'Contact last name'
+        },
+        emailAddress: {
+          type: 'string',
+          description: 'Primary email address'
+        },
+        phone: {
+          type: 'string',
+          description: 'Primary phone number'
+        },
+        title: {
+          type: 'string',
+          description: 'Job title'
+        },
+        isActive: {
+          type: 'boolean',
+          description: 'Whether the contact is active'
+        },
+        mobilePhone: {
+          type: 'string',
+          description: 'Mobile phone number'
+        },
+        addressLine: {
+          type: 'string',
+          description: 'Address line (primary)'
+        },
+        addressLine1: {
+          type: 'string',
+          description: 'Address line 1 (secondary)'
+        },
+        city: {
+          type: 'string',
+          description: 'City'
+        },
+        state: {
+          type: 'string',
+          description: 'State/province'
+        },
+        zipCode: {
+          type: 'string',
+          description: 'Postal/ZIP code'
+        },
+        countryID: {
+          type: 'number',
+          description: 'Country ID (Autotask Countries entity)'
+        },
+        primaryContact: {
+          type: 'boolean',
+          description: 'Whether this contact is the primary contact for their company'
+        }
+      },
+      required: ['id']
     }
   },
 
@@ -2957,6 +3127,157 @@ export const TOOL_DEFINITIONS: McpTool[] = [
         }
       },
       required: ['serviceCallTicketResourceId']
+    }
+  },
+
+  // Contracts (write) and ContractServices CRUD
+  {
+    name: 'autotask_create_contract',
+    description: 'Create a new Contract in Autotask. Field names match the Autotask REST API exactly. status: 1=In Effect, 0=Inactive. Dates are ISO format (YYYY-MM-DD).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        companyID: { type: 'number', description: 'Company ID the contract is associated with' },
+        contractName: { type: 'string', description: 'Contract name' },
+        contractType: { type: 'number', description: 'Contract type picklist ID' },
+        contractCategory: { type: 'number', description: 'Contract category picklist ID' },
+        startDate: { type: 'string', description: 'Contract start date (ISO YYYY-MM-DD)' },
+        endDate: { type: 'string', description: 'Contract end date (ISO YYYY-MM-DD)' },
+        contactID: { type: 'number', description: 'Primary contact ID for the contract' },
+        contractNumber: { type: 'string', description: 'External-facing contract number' },
+        contractPeriodType: { type: 'number', description: 'Period type picklist ID' },
+        description: { type: 'string', description: 'Contract description / notes' },
+        estimatedCost: { type: 'number', description: 'Estimated cost' },
+        estimatedHours: { type: 'number', description: 'Estimated hours' },
+        estimatedRevenue: { type: 'number', description: 'Estimated revenue' },
+        setupFee: { type: 'number', description: 'Setup fee amount' },
+        overageBillingRate: { type: 'number', description: 'Overage billing rate' },
+        serviceLevelAgreementID: { type: 'number', description: 'SLA ID' },
+        purchaseOrderNumber: { type: 'string', description: 'Customer purchase order number' },
+        opportunityID: { type: 'number', description: 'Originating opportunity ID' },
+        billingPreference: { type: 'number', description: 'Billing preference picklist ID' },
+        billToCompanyID: { type: 'number', description: 'Bill-to company ID' },
+        billToCompanyContactID: { type: 'number', description: 'Bill-to contact ID' },
+        exclusionContractID: { type: 'number', description: 'Exclusion contract ID' },
+        isDefaultContract: { type: 'boolean', description: 'Whether this is the default contract for the company' },
+        internalCurrencySetupFee: { type: 'number', description: 'Setup fee in internal currency' },
+        internalCurrencyOverageBillingRate: { type: 'number', description: 'Overage rate in internal currency' },
+        organizationalLevelAssociationID: { type: 'number', description: 'Org level association ID' },
+        contractExclusionSetID: { type: 'number', description: 'Contract exclusion set ID' },
+        renewedContractID: { type: 'number', description: 'ID of the contract this renewed' },
+        setupFeeBillingCodeID: { type: 'number', description: 'Billing code ID for the setup fee' },
+        status: { type: 'number', description: 'Contract status (1=In Effect, 0=Inactive)' },
+        timeReportingRequiresStartAndStopTimes: { type: 'number', description: 'Whether time entries require start/stop times' }
+      },
+      required: ['companyID', 'contractName', 'contractType', 'contractCategory', 'startDate', 'endDate']
+    }
+  },
+  {
+    name: 'autotask_update_contract',
+    description: 'Update an existing Contract in Autotask (PATCH). Pass only fields you want to change; everything except id is optional. status: 1=In Effect, 0=Inactive.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'number', description: 'Contract ID to update' },
+        companyID: { type: 'number', description: 'Company ID' },
+        contractName: { type: 'string', description: 'Contract name' },
+        contractType: { type: 'number', description: 'Contract type picklist ID' },
+        contractCategory: { type: 'number', description: 'Contract category picklist ID' },
+        startDate: { type: 'string', description: 'Contract start date (ISO YYYY-MM-DD)' },
+        endDate: { type: 'string', description: 'Contract end date (ISO YYYY-MM-DD)' },
+        contactID: { type: 'number', description: 'Primary contact ID' },
+        contractNumber: { type: 'string', description: 'External-facing contract number' },
+        contractPeriodType: { type: 'number', description: 'Period type picklist ID' },
+        description: { type: 'string', description: 'Contract description / notes' },
+        estimatedCost: { type: 'number', description: 'Estimated cost' },
+        estimatedHours: { type: 'number', description: 'Estimated hours' },
+        estimatedRevenue: { type: 'number', description: 'Estimated revenue' },
+        setupFee: { type: 'number', description: 'Setup fee amount' },
+        overageBillingRate: { type: 'number', description: 'Overage billing rate' },
+        serviceLevelAgreementID: { type: 'number', description: 'SLA ID' },
+        purchaseOrderNumber: { type: 'string', description: 'Customer purchase order number' },
+        opportunityID: { type: 'number', description: 'Originating opportunity ID' },
+        billingPreference: { type: 'number', description: 'Billing preference picklist ID' },
+        billToCompanyID: { type: 'number', description: 'Bill-to company ID' },
+        billToCompanyContactID: { type: 'number', description: 'Bill-to contact ID' },
+        exclusionContractID: { type: 'number', description: 'Exclusion contract ID' },
+        isDefaultContract: { type: 'boolean', description: 'Whether this is the default contract for the company' },
+        internalCurrencySetupFee: { type: 'number', description: 'Setup fee in internal currency' },
+        internalCurrencyOverageBillingRate: { type: 'number', description: 'Overage rate in internal currency' },
+        organizationalLevelAssociationID: { type: 'number', description: 'Org level association ID' },
+        contractExclusionSetID: { type: 'number', description: 'Contract exclusion set ID' },
+        renewedContractID: { type: 'number', description: 'ID of the contract this renewed' },
+        setupFeeBillingCodeID: { type: 'number', description: 'Billing code ID for the setup fee' },
+        status: { type: 'number', description: 'Contract status (1=In Effect, 0=Inactive)' },
+        timeReportingRequiresStartAndStopTimes: { type: 'number', description: 'Whether time entries require start/stop times' }
+      },
+      required: ['id']
+    }
+  },
+  {
+    name: 'autotask_create_contract_service',
+    description: 'Add a ContractService (service line item) to an existing Contract.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        contractID: { type: 'number', description: 'Parent Contract ID' },
+        serviceID: { type: 'number', description: 'Service catalog ID being attached to the contract' },
+        unitPrice: { type: 'number', description: 'Unit price for the service line' },
+        unitCost: { type: 'number', description: 'Unit cost for the service line' },
+        quoteItemID: { type: 'number', description: 'Originating quote item ID, if any' },
+        internalCurrencyUnitPrice: { type: 'number', description: 'Unit price in internal currency' },
+        adjustedPrice: { type: 'number', description: 'Adjusted price' },
+        invoiceDescription: { type: 'string', description: 'Override invoice description for this line' }
+      },
+      required: ['contractID', 'serviceID', 'unitPrice']
+    }
+  },
+  {
+    name: 'autotask_update_contract_service',
+    description: 'Update an existing ContractService line on a Contract. Pass only fields you want to change.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'number', description: 'ContractService record ID to update' },
+        contractID: { type: 'number', description: 'Parent Contract ID' },
+        serviceID: { type: 'number', description: 'Service catalog ID' },
+        unitPrice: { type: 'number', description: 'Unit price for the service line' },
+        unitCost: { type: 'number', description: 'Unit cost for the service line' },
+        quoteItemID: { type: 'number', description: 'Originating quote item ID' },
+        internalCurrencyUnitPrice: { type: 'number', description: 'Unit price in internal currency' },
+        adjustedPrice: { type: 'number', description: 'Adjusted price' },
+        invoiceDescription: { type: 'string', description: 'Override invoice description for this line' }
+      },
+      required: ['id', 'contractID']
+    }
+  },
+  {
+    name: 'autotask_raw_request',
+    description: 'Escape hatch for Autotask REST endpoints not yet wrapped by a typed tool. Use sparingly — typed tools are preferred for safety. The existing Content-Type, Accept, ApiIntegrationcode, UserName, Secret headers are added automatically. The path is resolved against the zone-resolved base URL (https://webservices<N>.autotask.net/ATServicesRest/v1.0). Pass queryParams as a flat object of string/number/boolean values; they will be URL-encoded and appended to the path.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        method: {
+          type: 'string',
+          enum: ['GET', 'POST', 'PATCH', 'DELETE'],
+          description: 'HTTP method'
+        },
+        path: {
+          type: 'string',
+          description: 'Path under the Autotask REST v1.0 base (e.g. "/Companies/175" or "/Companies/query")'
+        },
+        body: {
+          type: 'object',
+          description: 'Optional JSON body for POST/PATCH requests',
+          additionalProperties: true
+        },
+        queryParams: {
+          type: 'object',
+          description: 'Optional flat key-value query parameters (e.g. { includeFields: "id,name" })',
+          additionalProperties: true
+        }
+      },
+      required: ['method', 'path']
     }
   }
 ];

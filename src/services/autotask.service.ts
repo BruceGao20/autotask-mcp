@@ -234,7 +234,21 @@ export class AutotaskService {
     const http = await this.ensureClient();
     try {
       this.logger.debug('Creating contact:', contact);
-      const id = await http.create('Contacts', contact);
+      // Contacts is a child entity of Companies in the Autotask REST API.
+      // POST /Contacts (flat) returns 404; the API requires nested-create at
+      // /Companies/{companyID}/Contacts. The companyID must be present on the
+      // contact body — surface a clear error if missing rather than 404.
+      const companyID = (contact as any).companyID;
+      if (typeof companyID !== 'number') {
+        throw new Error(
+          'createContact requires contact.companyID — Autotask Contacts is a child entity of Companies and must be created via POST /Companies/{companyID}/Contacts'
+        );
+      }
+      // Autotask requires isActive on Contact create (HTTP 500 otherwise). Default
+      // to 1 (Active) if caller omits it; caller's explicit value still wins.
+      // Discovered 2026-05-11 on Reverus NCO routine fire (quotes 99011/99012).
+      const body: Partial<AutotaskContact> = { isActive: 1 as any, ...contact };
+      const id = await http.create(`Companies/${companyID}/Contacts`, body);
       this.logger.info(`Contact created with ID: ${id}`);
       return id;
     } catch (error) {
@@ -834,6 +848,68 @@ export class AutotaskService {
       return await http.query<AutotaskContract>('Contracts', filter, { maxRecords: pageSize });
     } catch (error) {
       this.logger.error('Failed to search contracts:', error);
+      throw error;
+    }
+  }
+
+  // =====================================================
+  // Contracts (write) and ContractServices CRUD
+  // =====================================================
+
+  async createContract(contract: Partial<AutotaskContract>): Promise<number> {
+    const http = await this.ensureClient();
+    try {
+      this.logger.debug('Creating contract:', contract);
+      const id = await http.create('Contracts', contract);
+      this.logger.info(`Contract created with ID: ${id}`);
+      return id;
+    } catch (error) {
+      this.logger.error('Failed to create contract:', error);
+      throw error;
+    }
+  }
+
+  async updateContract(id: number, updates: Partial<AutotaskContract>): Promise<void> {
+    const http = await this.ensureClient();
+    try {
+      this.logger.debug(`Updating contract ${id}:`, updates);
+      await http.update('Contracts', id, updates as Record<string, any>);
+      this.logger.info(`Contract ${id} updated successfully`);
+    } catch (error) {
+      this.logger.error(`Failed to update contract ${id}:`, error);
+      throw error;
+    }
+  }
+
+  async createContractService(cs: Record<string, any>): Promise<number> {
+    const http = await this.ensureClient();
+    try {
+      if (!cs.contractID) {
+        throw new Error('contractID is required to create a contract service');
+      }
+      this.logger.debug('Creating contract service:', cs);
+      // ContractService is a CHILD entity of Contract — must be created via the
+      // parent URL POST /Contracts/{contractID}/Services. The child collection is
+      // "Services" (NOT "ContractServices"). Flat POST /ContractServices 404s.
+      // Verified 2026-06-04 against live API (GET /Contracts/{id}/Services returns
+      // the lines; /ContractServices 404s) + create of CSA MIT lines 2020/2021.
+      const id = await http.childCreate('Contracts', cs.contractID, 'Services', cs);
+      this.logger.info(`ContractService created with ID: ${id}`);
+      return id;
+    } catch (error) {
+      this.logger.error('Failed to create contract service:', error);
+      throw error;
+    }
+  }
+
+  async updateContractService(id: number, updates: Record<string, any>): Promise<void> {
+    const http = await this.ensureClient();
+    try {
+      this.logger.debug(`Updating contract service ${id}:`, updates);
+      await http.update('ContractServices', id, updates);
+      this.logger.info(`ContractService ${id} updated successfully`);
+    } catch (error) {
+      this.logger.error(`Failed to update contract service ${id}:`, error);
       throw error;
     }
   }
@@ -2221,6 +2297,26 @@ export class AutotaskService {
       this.logger.info(`Company site configuration ${id} updated successfully`);
     } catch (error) {
       this.logger.error(`Failed to update company site configuration ${id}:`, error);
+      throw error;
+    }
+  }
+
+  // =====================================================
+  // Raw REST passthrough (escape hatch)
+  // =====================================================
+
+  async rawRequest<T = any>(
+    method: string,
+    path: string,
+    body?: any,
+    queryParams?: Record<string, string | number | boolean>
+  ): Promise<T> {
+    const http = await this.ensureClient();
+    try {
+      this.logger.debug(`Raw Autotask request ${method} ${path}`, { hasBody: body !== undefined, queryParams });
+      return await http.rawRequest<T>(method, path, body, queryParams);
+    } catch (error) {
+      this.logger.error(`Raw Autotask request ${method} ${path} failed:`, error);
       throw error;
     }
   }
